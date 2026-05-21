@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mail Reply Assistant</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #f4efe3; font-family: Georgia, 'Times New Roman', serif; padding-bottom: 60px; }
+
+  header { background: #1c3a12; color: #e8d5a3; padding: 18px 16px; text-align: center; border-bottom: 4px solid #c9a227; }
+  header .sub { font-size: 10px; letter-spacing: 4px; opacity: 0.6; margin-bottom: 4px; text-transform: uppercase; }
+  header h1 { font-size: 22px; }
+  header .tagline { font-size: 11px; opacity: 0.55; margin-top: 4px; letter-spacing: 2px; }
+
+  .container { max-width: 680px; margin: 0 auto; padding: 20px 14px; }
+
+  .card { background: #faf6ed; border: 1.5px solid #d4b96a; border-radius: 6px; padding: 20px; margin-bottom: 18px; }
+  .card.green-border { border: 2px solid #1c3a12; }
+
+  .step-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+  .step-num { background: #1c3a12; color: #e8d5a3; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: bold; flex-shrink: 0; }
+  .step-title { font-size: 17px; font-weight: bold; color: #1a0f00; }
+
+  label.field-label { font-size: 12px; letter-spacing: 1.5px; text-transform: uppercase; color: #6b4e1a; font-weight: bold; display: block; margin-bottom: 6px; }
+
+  /* ── PHOTO UPLOAD BUTTON ── */
+  .photo-upload-btn {
+    display: block;
+    width: 100%;
+    background: #1c3a12;
+    color: #e8d5a3;
+    text-align: center;
+    padding: 18px 12px;
+    border-radius: 6px;
+    font-size: 18px;
+    font-weight: bold;
+    font-family: Georgia, serif;
+    letter-spacing: 1px;
+    cursor: pointer;
+    border: none;
+    margin-bottom: 10px;
+  }
+  .photo-upload-btn:active { background: #0f2208; }
+
+  #fileInput {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    font-family: Georgia, serif;
+    background: #fff9ee;
+    border: 2px solid #c9a227;
+    border-radius: 6px;
+    cursor: pointer;
+    margin-bottom: 10px;
+    color: #2c1a00;
+  }
+
+  #preview-box { text-align: center; margin-top: 12px; display: none; }
+  #preview-box img { max-width: 100%; max-height: 260px; border-radius: 6px; box-shadow: 0 2px 14px rgba(0,0,0,0.18); }
+  #preview-box .ok { color: #2c7a2c; font-size: 13px; margin-top: 8px; }
+
+  textarea, select, input[type=text] {
+    font-family: Georgia, serif;
+    font-size: 15px;
+    background: #fff9ee;
+    border: 1.5px solid #c8b882;
+    color: #2c1a00;
+    padding: 10px 12px;
+    border-radius: 4px;
+    width: 100%;
+    outline: none;
+  }
+  textarea { resize: vertical; line-height: 1.7; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  @media(max-width:420px){ .grid2 { grid-template-columns: 1fr; } }
+
+  .btn-primary {
+    background: #1c3a12; color: #f5f0e8; border: none;
+    padding: 14px 44px; font-family: Georgia, serif; font-size: 17px;
+    font-weight: bold; letter-spacing: 2px; cursor: pointer;
+    border-radius: 4px; width: 100%; margin-bottom: 6px;
+  }
+  .btn-primary:disabled { background: #9aab92; cursor: not-allowed; }
+  .btn-sec {
+    background: transparent; color: #1c3a12; border: 2px solid #1c3a12;
+    padding: 11px 16px; font-family: Georgia, serif; font-size: 14px;
+    font-weight: bold; cursor: pointer; border-radius: 4px; flex: 1;
+  }
+  .btn-copy {
+    background: #1c3a12; color: #f5f0e8; border: none;
+    padding: 11px 16px; font-family: Georgia, serif; font-size: 14px;
+    font-weight: bold; cursor: pointer; border-radius: 4px; flex: 2;
+  }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .spinner-wrap { display: none; flex-direction: column; align-items: center; gap: 8px; padding: 14px 0; }
+  .spinner-wrap.show { display: flex; }
+  .spinner { width: 36px; height: 36px; border: 3px solid #c9a227; border-top-color: transparent; border-radius: 50%; animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner-label { font-size: 14px; color: #7a5c1a; }
+
+  .reply-box {
+    background: #fffdf5; border: 1px solid #d4b96a; border-radius: 4px;
+    padding: 18px; font-size: 15px; line-height: 1.9; color: #1a0f00;
+    white-space: pre-wrap; min-height: 160px; margin-bottom: 14px;
+  }
+  .tip { margin-top: 14px; padding: 10px 14px; background: #e8f5e9; border: 1px solid #a5d6a7; border-radius: 4px; font-size: 13px; color: #1b5e20; }
+  .error-box { background: #fdecea; border: 1px solid #e57373; border-radius: 4px; padding: 10px 14px; color: #b71c1c; font-size: 14px; margin-top: 12px; display: none; }
+  .info { font-size: 12px; color: #8b6914; margin-top: 6px; }
+  #reply-section { display: none; }
+  #extracted-section { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="sub">Government Office Correspondence System</div>
+  <h1>📜 Mail Reply Assistant</h1>
+  <div class="tagline">Click Photo · Extract · Draft · Copy & Send</div>
+</header>
+
+<div class="container">
+
+  <!-- STEP 1: Photo Upload -->
+  <div class="card">
+    <div class="step-row">
+      <div class="step-num">1</div>
+      <div class="step-title">Select Letter Photo</div>
+    </div>
+
+    <!-- Hidden real file input -->
+    <input type="file" id="fileInput" accept="image/*" style="display:none;" />
+
+    <!-- Big tappable upload area -->
+    <div id="uploadArea" onclick="document.getElementById('fileInput').click()" style="
+      background: #1c3a12;
+      border-radius: 10px;
+      padding: 40px 20px;
+      text-align: center;
+      cursor: pointer;
+      border: 3px dashed #c9a227;
+    ">
+      <div style="font-size:56px; margin-bottom:10px;">📷</div>
+      <div style="color:#e8d5a3; font-size:19px; font-weight:bold; letter-spacing:1px;">Tap Here to Open Gallery</div>
+      <div style="color:#b09a60; font-size:13px; margin-top:8px;">Select the photo of your letter</div>
+    </div>
+
+    <!-- Preview after photo selected -->
+    <div id="preview-box" style="display:none; margin-top:14px; text-align:center;">
+      <img id="preview-img" src="" alt="Letter preview"
+        onclick="document.getElementById('fileInput').click()"
+        style="max-width:100%; max-height:280px; border-radius:8px; box-shadow:0 2px 14px rgba(0,0,0,0.2); cursor:pointer;" />
+      <div style="color:#2c7a2c; font-size:13px; margin-top:8px; font-family:Georgia,serif;">✅ Photo loaded — tap photo to change</div>
+    </div>
+
+    <div class="error-box" id="upload-error"></div>
+  </div>
+
+  <!-- STEP 2: Settings -->
+  <div class="card">
+    <div class="step-row">
+      <div class="step-num">2</div>
+      <div class="step-title">Configure Reply</div>
+    </div>
+    <div class="grid2">
+      <div>
+        <label class="field-label">Reply Tone</label>
+        <select id="tone">
+          <option value="formal">Formal Acknowledgement</option>
+          <option value="clarification">Request for Clarification</option>
+          <option value="approval">Approval / Compliance</option>
+          <option value="decline">Polite Decline</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label">Department</label>
+        <select id="dept">
+          <option>General Administration</option>
+          <option>Finance & Accounts</option>
+          <option>Public Works</option>
+          <option>Revenue Department</option>
+          <option>Health & Sanitation</option>
+          <option>Education</option>
+          <option>HR / Establishment</option>
+        </select>
+      </div>
+    </div>
+    <div>
+      <label class="field-label">Signing Officer Name (optional)</label>
+      <input type="text" id="officerName" placeholder="e.g. Rajesh Kumar, Deputy Collector" />
+    </div>
+  </div>
+
+  <!-- API Key -->
+  <div class="card">
+    <div class="step-row">
+      <div class="step-num">3</div>
+      <div class="step-title">Enter Your API Key</div>
+    </div>
+    <label class="field-label">Anthropic API Key</label>
+    <input type="password" id="apiKey" placeholder="sk-ant-..." style="font-family:monospace; font-size:14px;" />
+    <p class="info" style="margin-top:8px;">🔑 Get your free API key from <strong>console.anthropic.com</strong> → API Keys. It is never stored anywhere.</p>
+  </div>
+
+  <!-- Generate -->
+  <button class="btn-primary" id="generateBtn" disabled onclick="generate()">
+    ⚡ Generate Reply
+  </button>
+
+  <div class="spinner-wrap" id="spinner">
+    <div class="spinner"></div>
+    <div class="spinner-label" id="spinnerLabel">Processing…</div>
+  </div>
+
+  <div class="error-box" id="gen-error"></div>
+
+  <!-- Extracted Text -->
+  <div class="card" id="extracted-section">
+    <div style="font-size:16px;font-weight:bold;color:#1a0f00;margin-bottom:10px;">📄 Extracted Letter Content</div>
+    <textarea id="extractedText" rows="6"></textarea>
+    <p class="info">✏️ You can edit the extracted text if needed.</p>
+  </div>
+
+  <!-- Reply -->
+  <div class="card green-border" id="reply-section">
+    <div style="font-size:18px;font-weight:bold;color:#1a0f00;margin-bottom:14px;">✉️ Draft Reply</div>
+    <div class="reply-box" id="replyBox"></div>
+    <div class="btn-row">
+      <button class="btn-sec" onclick="generate()">🔄 Regenerate</button>
+      <button class="btn-copy" id="copyBtn" onclick="copyReply()">📋 Copy Reply</button>
+    </div>
+    <div class="tip">💡 Copy the reply and paste it into your mail system to send.</div>
+  </div>
+
+</div>
+
+<script>
+let imageBase64 = null;
+let imageMediaType = "image/jpeg";
+
+const fileInput = document.getElementById("fileInput");
+const generateBtn = document.getElementById("generateBtn");
+const previewBox = document.getElementById("preview-box");
+const previewImg = document.getElementById("preview-img");
+
+fileInput.addEventListener("change", function() {
+  const file = this.files[0];
+  if (!file) return;
+
+  // Show preview, hide upload area
+  const url = URL.createObjectURL(file);
+  previewImg.src = url;
+  previewBox.style.display = "block";
+  document.getElementById("uploadArea").style.display = "none";
+
+  // Read as base64
+  let mType = file.type || "image/jpeg";
+  if (mType === "image/heic" || mType === "image/heif") mType = "image/jpeg";
+  imageMediaType = mType;
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    imageBase64 = e.target.result.split(",")[1];
+    generateBtn.disabled = false;
+  };
+  reader.readAsDataURL(file);
+});
+
+function setSpinner(show, label) {
+  const s = document.getElementById("spinner");
+  s.className = show ? "spinner-wrap show" : "spinner-wrap";
+  document.getElementById("spinnerLabel").textContent = label || "Processing…";
+}
+
+function showError(id, msg) {
+  const el = document.getElementById(id);
+  el.textContent = "⚠️ " + msg;
+  el.style.display = "block";
+}
+function hideError(id) {
+  document.getElementById(id).style.display = "none";
+}
+
+async function generate() {
+  if (!imageBase64) return;
+  generateBtn.disabled = true;
+  setSpinner(true, "Reading letter from photo…");
+  hideError("gen-error");
+  document.getElementById("reply-section").style.display = "none";
+  document.getElementById("extracted-section").style.display = "none";
+
+  const toneMap = {
+    formal: "a formal official acknowledgement",
+    clarification: "a polite request for further clarification",
+    approval: "a formal approval or compliance confirmation",
+    decline: "a respectful and official decline",
+  };
+  const tone = document.getElementById("tone").value;
+  const dept = document.getElementById("dept").value;
+  const officer = document.getElementById("officerName").value || "[Officer Name]";
+
+  const apiKey = document.getElementById("apiKey").value.trim();
+  if (!apiKey) {
+    showError("gen-error", "Please enter your Anthropic API key first.");
+    generateBtn.disabled = false;
+    setSpinner(false);
+    return;
+  }
+
+  const commonHeaders = {
+    "Content-Type": "application/json",
+    "x-api-key": apiKey,
+    "anthropic-version": "2023-06-01",
+    "anthropic-dangerous-direct-browser-access": "true"
+  };
+
+  try {
+    // Step 1: Extract text from image
+    const extractRes = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: commonHeaders,
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{
+          role: "user",
+          content: [
+            { type: "image", source: { type: "base64", media_type: imageMediaType, data: imageBase64 } },
+            { type: "text", text: "Extract and transcribe ALL text from this government letter photo accurately. Include sender, date, reference numbers, subject, and full body. Return only the extracted text, nothing else." }
+          ]
+        }]
+      })
+    });
+    const extractData = await extractRes.json();
+    if (extractData.error) throw new Error(extractData.error.message);
+    const extracted = extractData.content?.[0]?.text || "";
+
+    document.getElementById("extractedText").value = extracted;
+    document.getElementById("extracted-section").style.display = "block";
+
+    // Step 2: Draft reply
+    setSpinner(true, "Drafting official reply…");
+    const replyRes = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: commonHeaders,
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{
+          role: "user",
+          content: `You are a senior Indian government official drafting an official reply letter.
+
+Received letter:
+---
+${extracted}
+---
+
+Draft ${toneMap[tone]} to this letter.
+- Department: ${dept}
+- Signing officer: ${officer}
+- Use proper Indian government letter format: reference number, date, subject, salutation, body paragraphs, closing, signature block.
+- Language must be formal and official.
+- Output only the letter — no preamble or explanation.`
+        }]
+      })
+    });
+    const replyData = await replyRes.json();
+    if (replyData.error) throw new Error(replyData.error.message);
+    const reply = replyData.content?.[0]?.text || "";
+
+    document.getElementById("replyBox").textContent = reply;
+    document.getElementById("reply-section").style.display = "block";
+    document.getElementById("reply-section").scrollIntoView({ behavior: "smooth" });
+
+  } catch(err) {
+    showError("gen-error", err.message || "Something went wrong. Please try again.");
+  }
+
+  setSpinner(false);
+  generateBtn.disabled = false;
+}
+
+function copyReply() {
+  const text = document.getElementById("replyBox").textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById("copyBtn");
+    btn.textContent = "✅ Copied!";
+    setTimeout(() => btn.textContent = "📋 Copy Reply", 2500);
+  });
+}
+</script>
+</body>
+</html>
